@@ -96,6 +96,7 @@
     const btns = [
       ['#btn-tutorial', '教程', 'Learn', '点数教程', 'Scoring tutorial'],
       ['#btn-hint', '提示', 'Hint', '让 AI 给个建议', 'Ask the AI for advice'],
+      ['#btn-glossary', '说明', 'Guide', '词语说明：Mortal 提示与分析里各项是什么意思', 'Glossary: what the Mortal hint and analysis terms mean'],
       ['#btn-rules', '规则', 'Rules', '规则设置', 'Rule settings'],
       ['#btn-sound', '音效', 'Sound', '音效开关', 'Toggle sound'],
       ['#btn-menu', '菜单', 'Menu', '回到主菜单', 'Back to main menu'],

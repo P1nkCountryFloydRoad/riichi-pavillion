@@ -167,8 +167,6 @@
     const rows = shown.map((g) => row(groupName(g.key, opts.seatNames), groupTip(g.key), g.v, tilesOf(g))).join('') +
       (rest.length ? row(L(`其他 ${rest.length} 组`, `${rest.length} others`), rest.map((g) => groupName(g.key, opts.seatNames)).join(' · '), restV, '') : '') +
       row(L('基线偏好', 'Baseline'), L('空白局面下 A 比 B 好多少：模型不看具体局面时的先验，不算任何一组的功劳', 'How much A beats B on an empty table: the model\'s prior, not credited to any group'), res.base, '', 'base');
-    const gloss = Object.keys(GROUPS).map((k) => `<dt>${groupName(k, opts.seatNames)}</dt><dd>${groupTip(k)}</dd>`).join('') +
-      `<dt>${L('基线偏好', 'Baseline')}</dt><dd>${L('空白局面（没有任何牌、四家各 25,000 点、东一局开局）下 A 比 B 好多少，是模型不看具体局面时的先验', 'How much A beats B on an empty table (no tiles, all at 25,000, start of East 1): the model\'s prior')}</dd>`;
     const compare = opts.compare && opts.compare.length
       ? `<div class="xa-vs"><span>${L('对比', 'vs')}</span>${opts.compare.map((c) => `<button class="xa-b${c.action === res.b ? ' on' : ''}" data-b="${c.action}">${c.html}</button>`).join('')}</div>`
       : '';
@@ -177,14 +175,71 @@
       ${compare}
       <div class="xa-axis"><span>← ${L('支持', 'favors')} ${B}</span><span>${L('支持', 'favors')} ${A} →</span></div>
       ${rows}
-      <details class="xa-gloss"><summary>${L('怎么看 · 词语说明', 'How to read · what the rows mean')}</summary>
-        <p>${L(
-          `每一行是 Mortal 看到的一类信息。条往右（金色）= 这类信息让它更想选 A，往左（蓝色）= 更想选 B，数字是 Q 值，各行相加 ≈ Q 差。数值是和「空白局面」比出来的（积分梯度），只说明 Mortal 对哪些信息敏感，不是它的思考过程。小牌图是这一组里影响最大的牌，宝牌组显示宝牌本身。`,
-          `Each row is one kind of information Mortal sees. A bar to the right (gold) means it pushes towards A, to the left (blue) towards B. Numbers are in Q units and add up to about the Q gap. Values are measured against an empty table (integrated gradients): they show what Mortal is sensitive to, not how it reasons. Small tiles are the most influential tiles in that row; the Dora row shows the dora itself.`)}</p>
-        <dl>${gloss}</dl>
-      </details>
+      <button class="xa-help" data-gloss>? ${L('这些词是什么意思', 'What do these mean?')}</button>
     </div>`;
   }
 
-  MJ.Explain = { GROUPS, groupName, actionTile, actionOf, items, label, request, render };
+  // ------------------------------------------------------------ 词语说明页（右上角「释」，或归因面板里的「?」）
+  function glossaryHTML() {
+    const rows = Object.keys(GROUPS).map((k) => `<tr><th>${groupName(k)}</th><td>${groupTip(k)}</td></tr>`).join('');
+    return `<div class="overlay"><div class="card glossary">
+      <div class="win-head"><h2>${L('词语说明', 'Glossary')}</h2><span class="sub">${L('「策」面板和牌谱回放里 Mortal 分析的各项是什么意思', 'What the terms in the hint panel and the replay\'s Mortal analysis mean')}</span></div>
+      <div class="gl-body">
+        <h4>${L('「倾向」页', 'The Odds tab')}</h4>
+        <dl>
+          <dt>${L('百分比', 'Percent')}</dt><dd>${L('对所有合法操作的 Q 值做 softmax 得到的倾向。不是「这个选项正确的概率」，只是把 Q 值的差距换成直观的比例：两个选项百分比接近，就说明 Mortal 觉得差不多。', 'A softmax over the Q values of all legal actions. It is not the chance that an option is right; it just turns Q gaps into proportions. Close percentages mean Mortal sees the options as close.')}</dd>
+          <dt>${L('Q 值', 'Q value')}</dt><dd>${L('Mortal 估计「选这个操作之后，最终顺位收益的期望」。只有同一个局面里的差值有意义：差 0.1 左右几乎打平，差 1 以上就是明显更差。', 'Mortal\'s estimate of the expected final placement reward after taking this action. Only differences within the same position matter: about 0.1 is a near tie, more than 1 is clearly worse.')}</dd>
+        </dl>
+        <h4>${L('「为什么」页怎么看', 'Reading the Why tab')}</h4>
+        <dl>
+          <dt>${L('为什么 A 而不是 B', 'Why A over B')}</dt><dd>${L('A 是 Mortal 的首选，B 是拿来比较的选项（对局中默认第二名，回放中默认你实际打的牌）。在「倾向」页点某一行，或点「对比」里的牌，可以换一个 B。', 'A is Mortal\'s top pick and B is the option being compared (the runner-up in a game, what was actually played in a replay). Tap a row on the Odds tab, or a tile under "vs", to pick another B.')}</dd>
+          <dt>${L('Q 差', 'Q gap')}</dt><dd>${L('Q(A) − Q(B)，也就是 Mortal 觉得 A 比 B 好多少。', 'Q(A) − Q(B): how much better Mortal thinks A is than B.')}</dd>
+          <dt>${L('条形', 'Bars')}</dt><dd>${L('每一行是 Mortal 看到的一类信息。往右（金色）= 这类信息让它更想选 A；往左（蓝色）= 更想选 B。数字的单位是 Q 值，各行相加约等于 Q 差。影响小的几组合并成「其他 N 组」。', 'Each row is one kind of information Mortal sees. Right (gold) pushes towards A, left (blue) towards B. Numbers are in Q units and add up to about the Q gap. Small groups are merged into "N others".')}</dd>
+          <dt>${L('小牌图', 'Small tiles')}</dt><dd>${L('这一行里影响最大的牌，下划线颜色表示它支持哪一边。宝牌那一行显示宝牌本身。A、B 两张牌本身不显示；牌效表和可选操作那几行也不显示（那几行的「牌」指的是「打哪张」，容易误会）。', 'The most influential tiles in that row; the underline colour shows which side they support. The Dora row shows the dora itself. A and B themselves are not shown, nor are tiles for the solo-table and legal-action rows (there a "tile" means "which discard", which is easy to misread).')}</dd>
+          <dt>${L('基线偏好', 'Baseline')}</dt><dd>${L('数值是和一个「空白局面」比出来的：没有任何牌，四家各 25,000 点，东一局开局，牌山是满的。基线偏好就是在这个空白局面下 A 比 B 好多少，是模型不看具体局面时的先验，不算任何一组的功劳。', 'Values are measured against an empty table: no tiles, all four at 25,000, the start of East 1 with a full wall. The baseline row is how much A beats B on that empty table: the model\'s prior, not credited to any group.')}</dd>
+          <dt>${L('能说明什么', 'What it tells you')}</dt><dd>${L('这是积分梯度，说明 Mortal 对哪些信息敏感，不是它的思考过程。各组之间有重叠（例如手牌信息也隐含在牌效表里），所以看大的几组就好，不要细究单个数字。', 'This is integrated gradients: it shows what Mortal is sensitive to, not how it reasons. The groups overlap (for example, hand information is also implied by the solo tables), so read the large groups and don\'t over-read single numbers.')}</dd>
+        </dl>
+        <h4>${L('每一行的意思', 'What each row means')}</h4>
+        <table class="gl-table">${rows}</table>
+        <h4>${L('牌谱回放', 'Replay')}</h4>
+        <dl>
+          <dt>${L('实际', 'Played')}</dt><dd>${L('牌谱里这一家实际做的选择。', 'What that player actually did in the game.')}</dd>
+          <dt>${L('决定处', 'Decisions')}</dt><dd>${L('摸牌、鸣牌、宣言立直之后要打哪张；他家打牌之后要不要鸣牌或荣和。其他步骤没有需要做的决定。', 'Which tile to discard after a draw, a call or a riichi declaration; whether to call or ron after another player\'s discard. Other steps have no decision.')}</dd>
+        </dl>
+      </div>
+      <div class="btn-row"><button class="btn primary" data-gl-close>${L('知道了', 'Got it')}</button></div>
+    </div></div>`;
+  }
+
+  function openGlossary() {
+    const el = document.getElementById('glossary');
+    if (!el) return;
+    el.innerHTML = glossaryHTML();
+    el.classList.add('show');
+  }
+
+  function closeGlossary() {
+    const el = document.getElementById('glossary');
+    if (!el || !el.classList.contains('show')) return false;
+    el.classList.remove('show');
+    el.innerHTML = '';
+    return true;
+  }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('[data-gloss]')) return openGlossary();
+      const g = document.getElementById('glossary');
+      if (g && g.classList.contains('show') && (e.target.closest('[data-gl-close]') || e.target.classList.contains('overlay') && g.contains(e.target))) closeGlossary();
+    });
+    // 捕获阶段处理 Esc：先关说明页，不让下面的回放也跟着关掉
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && closeGlossary()) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    }, true);
+  }
+
+  MJ.Explain = { GROUPS, groupName, actionTile, actionOf, items, label, request, render, openGlossary, closeGlossary };
 })(typeof window !== 'undefined' ? window : globalThis);

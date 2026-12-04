@@ -1010,12 +1010,20 @@ html[lang='en'] .xa-row { grid-template-columns: 7.8em 1fr 2.9em 2.3em; }
 .xa-row.base { opacity: 0.6; border-top: 1px dashed rgba(255, 255, 255, 0.12); padding-top: 3px; margin-top: 1px; }
 .xa-row.base .xa-bar i { background: rgba(255, 255, 255, 0.45); }
 .xa-row.base .xa-v { color: inherit; }
-.xa-gloss { font-size: 11.5px; margin-top: 2px; }
-.xa-gloss summary { cursor: pointer; opacity: 0.65; font-size: 11.5px; list-style: none; width: fit-content; padding: 2px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.06); }
-.xa-gloss summary::-webkit-details-marker { display: none; }
-.xa-gloss summary::before { content: '? '; color: var(--gold); font-weight: 700; }
-.xa-gloss[open] summary { opacity: 0.9; }
-.xa-gloss p { margin: 6px 0 4px; line-height: 1.55; opacity: 0.8; }
-.xa-gloss dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; line-height: 1.45; }
-.xa-gloss dt { white-space: nowrap; color: var(--gold); opacity: 0.9; }
-.xa-gloss dd { margin: 0; opacity: 0.75; }
+.xa-help { align-self: flex-start; margin-top: 2px; padding: 2px 9px; border-radius: 6px; border: 0; background: rgba(255, 255, 255, 0.06); color: var(--cream); font: inherit; font-size: 11.5px; opacity: 0.7; cursor: pointer; }
+.xa-help:hover { opacity: 1; background: rgba(233, 196, 106, 0.16); }
+#glossary { position: absolute; inset: 0; z-index: 140; display: none; }
+#glossary.show { display: block; }
+.card.glossary { width: min(760px, 100%); max-height: min(820px, 100%); display: flex; flex-direction: column; padding-bottom: 18px; }
+.gl-body { overflow: auto; margin: 6px -12px 0; padding: 0 12px; flex: 1; min-height: 0; font-size: 14px; line-height: 1.65; user-select: text; -webkit-user-select: text; }
+.gl-body h4 { margin: 18px 0 6px; font-size: 14px; letter-spacing: 0.16em; color: var(--gold); }
+.gl-body dl { margin: 0; display: grid; grid-template-columns: 7.5em 1fr; gap: 6px 16px; }
+.gl-body dt { color: var(--cream); font-weight: 600; }
+.gl-body dd { margin: 0; opacity: 0.8; }
+.gl-table { width: 100%; border-collapse: collapse; }
+.gl-table th { text-align: left; white-space: nowrap; font-weight: 600; padding: 6px 16px 6px 0; vertical-align: top; color: var(--cream); }
+.gl-table td { padding: 6px 0; opacity: 0.8; }
+.gl-table tr + tr { border-top: 1px solid rgba(255, 255, 255, 0.06); }
+@media (max-width: 760px) { .gl-body dl { grid-template-columns: 1fr; gap: 2px; } .gl-body dd { margin-bottom: 8px; } .gl-table th { white-space: normal; } }
+/* 窄屏：右上角六个按钮缩小，总宽度不超过原来五个按钮 */
+@media (max-width: 520px) { #hud-right { gap: 5px; right: 10px; } .icon-btn { width: 38px; } .icon-btn span { font-size: 17px; } }
